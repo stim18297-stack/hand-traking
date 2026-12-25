@@ -1,0 +1,42 @@
+
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    defaults:
+      run:
+        working-directory: HandTrackingVR/HandTrackingVR
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unit tests
+        run: swift test
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild \
+            -project HandTracking.xcodeproj \
+            -target HandTracking \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/HandTracking.app Payload/
+          zip -qr HandTracking.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HandTracking-ipa
+          path: HandTrackingVR/HandTrackingVR/HandTracking.ipa
